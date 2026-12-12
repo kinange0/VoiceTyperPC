@@ -1,9 +1,11 @@
 name: Release
 
+# Manual dispatch only until the signing secrets are configured.
+# After adding the ANDROID_KEYSTORE_* secrets, re-enable tagged releases with:
+#   push:
+#     tags:
+#       - 'v*'
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions:

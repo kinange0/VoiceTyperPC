@@ -38,7 +38,7 @@ sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;35.0.0
 ## PC bridge and installer
 
 ```powershell
-git clone <repo-url> VoiceTyperPC
+git clone https://github.com/kinange0/VoiceTyperPC.git
 cd VoiceTyperPC\pc
 
 # Isolated Python environment; never install into the global interpreter.
@@ -213,7 +213,14 @@ Remove them only if your network is reliable; they do not affect the app.
 | Workflow | Trigger | What it does |
 |----------|---------|--------------|
 | `ci.yml` | push / PR | Tests, type-check, web build, debug APK artifact |
-| `release.yml` | tag `v*` | Signed APK (if secrets present), PC installer, GitHub Release |
+| `release.yml` | manual dispatch | Signed APK (if secrets present), PC installer, GitHub Release |
+
+The release workflow is manual until the Android signing secrets are added to
+the repository. Once `ANDROID_KEYSTORE_BASE64` and the three password/alias
+secrets exist, re-enable the `push: tags: ['v*']` trigger in
+`.github/workflows/release.yml` for fully automatic tag releases. Publishing a
+release with the local `release/` assets is always valid and is how 1.1.1 was
+shipped.
 
 Configure these repository secrets for signed releases:
 
