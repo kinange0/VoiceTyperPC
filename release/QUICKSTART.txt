@@ -1,0 +1,68 @@
+# VoiceTyperPC - Quick Start (2 files)
+
+## What you received
+1. VoiceTyperPC-Setup-1.1.1.exe  -> for the Windows PC
+2. VoiceTyperPC.apk              -> for the Android phone
+
+No Python, no Android SDK, no adb installation is needed. Everything is inside the Setup exe.
+
+If you already have VoiceTyperPC 1.1.0 on the phone, uninstall it once before
+installing 1.1.1. The signing key changed, so Android cannot upgrade in place.
+
+---
+
+## Step 1 - Install on the PC
+1. Double-click VoiceTyperPC-Setup-1.1.1.exe.
+2. If Windows SmartScreen shows a warning, click "More info" -> "Run anyway"
+   (the installer is not code-signed yet, so this warning is expected).
+3. Keep "Start the bridge silently with Windows" checked.
+4. The bridge starts immediately and again at every logon.
+   - Install folder: %LOCALAPPDATA%\VoiceTyperPC
+   - Log file:     %LOCALAPPDATA%\VoiceTyperPC\bridge.log
+
+## Step 2 - Install on the phone
+1. Copy VoiceTyperPC.apk to the phone (USB, Google Drive, etc.).
+2. Open it and allow "Install unknown apps" for the file manager if asked.
+
+## Step 3 - Connect once (Android Wireless Debugging)
+Both devices must be on the same Wi-Fi network.
+
+1. On the phone: Settings -> About phone -> tap "Build number" 7 times.
+2. Settings -> System -> Developer options -> Wireless debugging -> ON.
+3. Pair (only the first time):
+   - On the phone open "Wireless debugging" -> "Pair device with pairing code".
+     It shows an IP:port and a 6-digit code.
+   - On the PC open Start Menu -> VoiceTyperPC -> "Pair phone (first time)".
+     Enter the IP:port and the code. Accept the RSA prompt on the phone.
+4. If the app still cannot connect:
+   - On the phone open "Wireless debugging" main screen and note "IP address & Port".
+   - On the PC run "Pair phone (first time)" again and choose option 2 (Connect).
+5. Open the VoiceTyperPC app; it connects to ws://localhost:8765 through the ADB tunnel.
+   The PC bridge re-discovers the phone after Wi-Fi drops and re-applies
+   `adb reverse tcp:8765 tcp:8765` automatically. The app also retries with
+   backoff and reconnects as soon as Wi-Fi returns.
+
+USB alternative: connect the phone by USB, enable "USB debugging", accept the RSA prompt,
+and skip the pairing steps. adb reverse works over USB too.
+
+## Direct Mic mode (optional)
+Voice-to-text typing works with no extra drivers.
+Direct Mic (routing phone audio to apps like Discord/Zoom/OBS) needs the free
+VB-CABLE driver from https://vb-cable.com. It is NOT bundled because its license
+does not allow integration into another installer. Install it + reboot, and the
+bridge detects "CABLE Input" automatically.
+
+## Troubleshooting
+- Check the bridge log: %LOCALAPPDATA%\VoiceTyperPC\bridge.log
+- Run Start Menu -> VoiceTyperPC -> "Diagnostics" to see adb devices, port 8765
+  state, and the last log lines.
+- Restart the bridge: Start Menu -> VoiceTyperPC Bridge
+- Uninstall: Settings -> Apps -> VoiceTyperPC
+- Port used: 127.0.0.1:8765 (local only, no firewall rule needed).
+
+## For developers
+- PC source: pc_bridge.py (Python 3.11+). Development setup: setup_pc_bridge.bat.
+- Build the installer: pc_installer\build_installer.ps1 (needs PyInstaller + Inno Setup 6).
+- Android source: ..\VoiceTyperPC-Android. Build with:
+  bun install; bun run build; bunx cap sync android; cd android; .\gradlew.bat assembleRelease
+- Do not change port 8765 or the WebSocket message schema.
