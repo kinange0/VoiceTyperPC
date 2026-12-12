@@ -1,0 +1,52 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.iml
+
+# Secrets — never commit
+*.jks
+*.keystore
+keystore.properties
+local.properties
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+pc/build/
+pc/dist/
+pc/pc_installer/build/
+pc/pc_installer/dist/
+
+# Node
+node_modules/
+
+# Web build output
+android/dist/
+
+# Android / Gradle
+android/android/.gradle/
+android/android/build/
+android/android/app/build/
+android/android/capacitor-cordova-android-plugins/
+android/android/app/src/main/assets/public/
+android/android/app/src/main/assets/capacitor.config.json
+android/android/app/src/main/assets/capacitor.plugins.json
+android/android/app/src/main/res/xml/config.xml
+
+# Platform-tools binaries (NOTICE.txt is committed)
+pc/platform-tools/*.exe
+pc/platform-tools/*.dll
+
+# Logs and temp files
+*.log
+*.tmp
