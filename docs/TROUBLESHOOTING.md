@@ -12,8 +12,8 @@ And the diagnostics helper:
 Start Menu → VoiceTyperPC → Diagnostics
 ```
 
-It prints adb devices, port 8765 state, the installed version, and the last log
-lines.
+It prints adb devices, port 8765 state, the saved Wi-Fi endpoint, the active
+reverse tunnels, the installed version, and the last log lines.
 
 ## Connection
 
@@ -37,10 +37,14 @@ lines.
    You want one line ending in `device` (not `offline`, `unauthorized`, or
    nothing).
 
-3. If the list is empty, open **Pair phone (first time) → option 2** and enter
-   the phone's current **IP address & Port** from the Wireless debugging screen.
+3. If the list is empty, connect the phone by USB, unlock it, accept the RSA
+   prompt, and open **Start Menu → VoiceTyperPC → Set up wireless (USB)** (the
+   app's **PC Setup** button does the same). If USB is not available, open
+   **Pair phone (first time) → option 2** and enter the phone's current
+   **IP address & Port** from the Wireless debugging screen.
 
-4. Wait 20 seconds. The watchdog will also try mDNS discovery on its own.
+4. Wait 20 seconds. The watchdog also retries the saved `IP:5555` endpoint and
+   falls back to mDNS discovery on its own.
 
 ### `unauthorized` in `adb devices`
 
@@ -62,11 +66,42 @@ $adb = "$env:LOCALAPPDATA\VoiceTyperPC\platform-tools\adb.exe"
 
 Then wait for the watchdog, or reconnect from the pairing helper.
 
+### Set up wireless gets stuck or fails
+
+The safest sequence is: keep the USB cable connected, unlock the phone, and
+retry from **Start Menu → VoiceTyperPC → Set up wireless (USB)**. The window
+re-detects automatically.
+
+- `Wireless setup failed` with **no authorized USB phone**: the cable is
+  charge-only, or the RSA prompt was not accepted.
+- `Could not read the phone's Wi-Fi IP`: connect the phone to Wi-Fi before
+  tapping the button.
+- `Phone did not accept adb at IP:5555`: a VPN, guest Wi-Fi isolation, or a
+  firewall on the phone is blocking LAN ADB.
+- If the app disconnects during the switch, that is expected: `adb tcpip`
+  restarts the phone's adb daemon. The app reconnects through Wi-Fi and shows
+  the result.
+- Still stuck? Reboot the phone, plug USB in again, and run the setup again.
+
+### Phone rebooted and the app is offline
+
+`adb tcpip 5555` does not survive an Android reboot. Plug USB in once, open
+**Start Menu → VoiceTyperPC → Set up wireless (USB)**, and click **Set up
+wireless** again. A PC reboot does not need this; the bridge reconnects from
+`wireless.json`.
+
+### The phone got a new IP address
+
+Run the one-tap setup again over USB. The old `wireless.json` endpoint is
+replaced. A DHCP reservation on the router avoids this.
+
 ### Wireless debugging port keeps changing
 
-That is normal on Android when Wi-Fi toggles; the port is randomized. Version
-1.1.1 discovers it over mDNS (`adb mdns services`) and connects automatically.
-Do not bookmark the old port.
+That is normal on Android when Wi-Fi toggles; the port is randomized. The
+one-tap setup avoids that screen entirely by using the stable port 5555. If you
+use the manual Wireless debugging fallback, version 1.2.0 tries the saved
+endpoint first, then discovers the current port over mDNS (`adb mdns services`)
+and connects automatically. Do not bookmark the old port.
 
 ### It reconnects every few seconds
 
@@ -88,6 +123,8 @@ appear in Android settings.
 - Corporate VPNs and hypervisor virtual adapters can confuse mDNS; disconnect
   them while pairing.
 - Test with USB to confirm the bridge and app are healthy, then fix Wi-Fi.
+- The one-tap setup requires the phone and PC to reach each other on the same
+  LAN. Disable VPNs during setup, then reconnect.
 
 ## Typing
 

@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { VoiceCommandType } from '../utils/voiceCommands';
-import type { BridgeMode, LanguageCode } from '../utils/wsProtocol';
+import type { BridgeMode, LanguageCode, WirelessSetupState } from '../utils/wsProtocol';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 export type TyperCaptureMode = 'ptt' | 'continuous';
@@ -35,6 +35,9 @@ export interface PcCompanionStatus {
   vbCableDevice: string | null;
   activeTarget: string | null;
   lastAckAt: number | null;
+  wirelessState: WirelessSetupState;
+  wirelessEndpoint: string | null;
+  wirelessMessage: string | null;
 }
 
 export interface VoiceState {
@@ -95,6 +98,9 @@ export const initialVoiceState: VoiceState = {
     vbCableDevice: null,
     activeTarget: null,
     lastAckAt: null,
+    wirelessState: 'idle',
+    wirelessEndpoint: null,
+    wirelessMessage: null,
   },
   activeTab: 'bridge',
   aiServerAvailable: false,

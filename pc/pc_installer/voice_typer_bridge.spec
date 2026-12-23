@@ -42,6 +42,9 @@ a = Analysis(
         "pyrect",
         "mouseinfo",
         "sounddevice",
+        "tkinter",
+        "tkinter.ttk",
+        "tkinter.font",
     ],
     hookspath=[],
     hooksconfig={},
@@ -50,7 +53,6 @@ a = Analysis(
         # sounddevice only imports numpy lazily for its high-level helpers;
         # the bridge works with raw bytes, so numpy is not needed.
         "numpy",
-        "tkinter",
         "matplotlib",
         "pytest",
     ],

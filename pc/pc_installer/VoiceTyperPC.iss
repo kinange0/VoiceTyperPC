@@ -1,5 +1,5 @@
 #define MyAppName "VoiceTyperPC"
-#define MyAppVersion "1.1.1"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "VoiceTyperPC"
 #define MyAppExeName "VoiceTyperPCBridge.exe"
 
@@ -39,6 +39,7 @@ Source: "..\platform-tools\adb.exe"; DestDir: "{app}\platform-tools"; Flags: ign
 Source: "..\platform-tools\AdbWinApi.dll"; DestDir: "{app}\platform-tools"; Flags: ignoreversion
 Source: "..\platform-tools\AdbWinUsbApi.dll"; DestDir: "{app}\platform-tools"; Flags: ignoreversion
 Source: "..\platform-tools\NOTICE.txt"; DestDir: "{app}\platform-tools"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\VOICE_COMMANDS.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\QUICKSTART.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\pair_phone.ps1"; DestDir: "{app}"; Flags: ignoreversion
@@ -49,6 +50,7 @@ Source: "..\diagnose.bat"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{group}\VoiceTyperPC Bridge"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\Pair phone (first time)"; Filename: "{app}\pair_phone.bat"; WorkingDir: "{app}"
+Name: "{group}\Set up wireless (USB)"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--setup-wireless"; WorkingDir: "{app}"
 Name: "{group}\Diagnostics"; Filename: "{app}\diagnose.bat"; WorkingDir: "{app}"
 Name: "{group}\Quick start guide"; Filename: "{app}\QUICKSTART.txt"
 Name: "{group}\Voice commands (help)"; Filename: "{app}\VOICE_COMMANDS.md"
@@ -57,12 +59,14 @@ Name: "{userstartup}\VoiceTyperPC Bridge"; Filename: "{app}\{#MyAppExeName}"; Ta
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Start the bridge now"; Flags: nowait
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--setup-wireless"; Description: "Set up wireless now (connect the phone by USB first)"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\stop-existing-bridge.ps1"""; Flags: runhidden; RunOnceId: "StopVoiceTyperBridge"
 
 [UninstallDelete]
 Type: files; Name: "{app}\bridge.log"
+Type: files; Name: "{app}\wireless.json"
 Type: dirifempty; Name: "{app}\platform-tools"
 Type: dirifempty; Name: "{app}"
 
@@ -82,3 +86,4 @@ begin
         'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"';
   Exec('powershell.exe', Ps, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
+

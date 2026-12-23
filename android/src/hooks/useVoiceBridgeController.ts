@@ -400,15 +400,52 @@ export function useVoiceBridgeController(
             const rtt = Math.round(performance.now() - lastPingAtRef.current);
             dispatch(recordPacketSent({ bytes: 0, latencyMs: rtt }));
           } else if (msg.type === 'pc_status') {
+            const previous = stateRef.current.pcStatus;
+            const nextWirelessState =
+              msg.wirelessState ?? (msg.wirelessReady ? 'ready' : previous.wirelessState);
             dispatch(
               updatePcStatus({
                 vbCableDevice: msg.vbCableDevice ?? null,
                 activeTarget: msg.activeTarget ?? null,
+                wirelessState: nextWirelessState,
+                wirelessEndpoint: msg.wirelessEndpoint ?? null,
+                wirelessMessage: msg.wirelessMessage ?? null,
                 lastAckAt: Date.now(),
               })
             );
+            if (nextWirelessState === 'ready' && previous.wirelessState === 'pending') {
+              onNotice({
+                level: 'info',
+                message:
+                  msg.wirelessMessage ??
+                  'Wireless ready. You can unplug the USB cable.',
+              });
+            } else if (nextWirelessState === 'error' && previous.wirelessState === 'pending') {
+              onNotice({
+                level: 'error',
+                message: msg.wirelessMessage ?? 'Wireless setup failed. Keep USB connected and retry.',
+              });
+            }
           } else if (msg.type === 'ack') {
-            dispatch(updatePcStatus({ lastAckAt: Date.now() }));
+            const wirelessState = msg.wirelessState ?? (msg.ok ? 'pending' : 'error');
+            dispatch(
+              updatePcStatus({
+                lastAckAt: Date.now(),
+                ...(msg.command === 'setup_wireless'
+                  ? {
+                      wirelessState,
+                      wirelessEndpoint: msg.wirelessEndpoint ?? null,
+                      wirelessMessage: msg.message ?? null,
+                    }
+                  : {}),
+              })
+            );
+            if (msg.command === 'setup_wireless' && wirelessState === 'error') {
+              onNotice({
+                level: 'error',
+                message: msg.message ?? 'Wireless setup failed. Keep USB connected and retry.',
+              });
+            }
           }
         };
 
@@ -1128,9 +1165,39 @@ export function useVoiceBridgeController(
     [sendJson, stopDirectMicStream, stopSpeechCapture]
   );
 
+  const setupWireless = useCallback(() => {
+    if (stateRef.current.connectionStatus !== 'connected') {
+      onNotice({
+        level: 'warning',
+        message: 'Connect the phone by USB first, then tap Set up wireless.',
+      });
+      return false;
+    }
+    const sent = sendJson({ type: 'setup_wireless', timestamp: Date.now() });
+    if (!sent) {
+      onNotice({
+        level: 'error',
+        message: 'Could not reach the PC bridge. Keep USB connected and retry.',
+      });
+      return false;
+    }
+    dispatch(
+      updatePcStatus({
+        wirelessState: 'pending',
+        wirelessMessage: 'Switching ADB to Wi-Fi. Keep the USB cable connected...',
+      })
+    );
+    onNotice({
+      level: 'info',
+      message: 'Switching to Wi-Fi. Keep the USB cable connected until it is ready.',
+    });
+    return true;
+  }, [dispatch, onNotice, sendJson]);
+
   return {
     connect,
     disconnect,
+    setupWireless,
     startSpeechCapture,
     stopSpeechCapture,
     startDirectMicStream,

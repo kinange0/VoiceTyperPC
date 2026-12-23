@@ -56,7 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\pc_installer\build_install
 Output:
 
 ```
-pc\dist\installer\VoiceTyperPC-Setup-1.1.1.exe
+pc\dist\installer\VoiceTyperPC-Setup-1.2.0.exe
 ```
 
 The build script:
@@ -172,13 +172,15 @@ Remove them only if your network is reliable; they do not affect the app.
 4. Install both on the reference devices and verify:
    - fresh install;
    - in-place upgrade;
+   - USB debugging -> **Set up wireless** -> unplug -> WebSocket stays alive;
+   - PC bridge restart -> saved `IP:5555` reconnects without USB;
    - Wi-Fi off → on → automatic reconnect (exactly one disconnect, one reconnect);
    - screen off → on → reconnect;
    - 45 seconds idle with no flapping.
 5. Copy artifacts to `release/`:
 
    ```
-   release/VoiceTyperPC-Setup-1.1.1.exe
+   release/VoiceTyperPC-Setup-1.2.0.exe
    release/VoiceTyperPC.apk
    release/QUICKSTART.txt
    release/VOICE_COMMANDS.md
@@ -196,15 +198,15 @@ Remove them only if your network is reliable; they do not affect the app.
 7. Create the tag and GitHub release:
 
    ```powershell
-   git tag -a v1.1.1 -m "VoiceTyperPC 1.1.1"
+   git tag -a v1.2.0 -m "VoiceTyperPC 1.2.0"
    git push origin main --tags
-   gh release create v1.1.1 `
-     release/VoiceTyperPC-Setup-1.1.1.exe `
+   gh release create v1.2.0 `
+     release/VoiceTyperPC-Setup-1.2.0.exe `
      release/VoiceTyperPC.apk `
      release/QUICKSTART.txt `
      release/VOICE_COMMANDS.md `
      release/SHA256SUMS.txt `
-     --title "VoiceTyperPC 1.1.1" `
+     --title "VoiceTyperPC 1.2.0" `
      --notes-file CHANGELOG.md
    ```
 
@@ -213,14 +215,14 @@ Remove them only if your network is reliable; they do not affect the app.
 | Workflow | Trigger | What it does |
 |----------|---------|--------------|
 | `ci.yml` | push / PR | Tests, type-check, web build, debug APK artifact |
-| `release.yml` | manual dispatch | Signed APK (if secrets present), PC installer, GitHub Release |
+| `release.yml` | manual dispatch | Signed APK, PC installer, optional GitHub Release |
 
-The release workflow is manual until the Android signing secrets are added to
-the repository. Once `ANDROID_KEYSTORE_BASE64` and the three password/alias
-secrets exist, re-enable the `push: tags: ['v*']` trigger in
-`.github/workflows/release.yml` for fully automatic tag releases. Publishing a
-release with the local `release/` assets is always valid and is how 1.1.1 was
-shipped.
+The release workflow is deliberately manual until the Android signing secrets
+are added to the repository. A manual run needs an existing tag (for example
+`v1.2.0`). Check `publish` to create or update that GitHub Release, or leave it
+unchecked to build and download the artifacts without publishing. Without the
+secrets, the Android job stops with **Refuse unsigned release**; it will not
+publish an unsigned APK.
 
 Configure these repository secrets for signed releases:
 
@@ -231,9 +233,17 @@ Configure these repository secrets for signed releases:
 | `ANDROID_KEY_ALIAS` | `keyAlias` |
 | `ANDROID_KEY_PASSWORD` | `keyPassword` |
 
-Without the secrets, the release workflow builds a debug APK and marks the
-release as such. The checked-in `release/` folder always contains the signed
-build produced locally.
+After the four secrets exist, restore tag-triggered releases by adding this
+under `on:` in `.github/workflows/release.yml`:
+
+```yaml
+  push:
+    tags:
+      - 'v*'
+```
+
+A locally built, signed release from the `release/` folder is always valid; that
+is how 1.2.0 shipped.
 
 ## Reproducibility notes
 
@@ -243,5 +253,5 @@ build produced locally.
 - `platform-tools` binaries are **not** committed. The build expects them in
   `pc\platform-tools\`; CI downloads the official ZIP.
 - The release keystore is never committed. The APK's signing certificate
-  SHA-256 for 1.1.1 is
+  SHA-256 for 1.2.0 is
   `50127de6df8c68c0fb2c30caf4fd92a987c062bc3013361778b9e1b4d920661c`.

@@ -1,18 +1,23 @@
 # VoiceTyperPC - Quick Start (2 files)
+# Version 1.2.0
 
 ## What you received
-1. VoiceTyperPC-Setup-1.1.1.exe  -> for the Windows PC
+1. VoiceTyperPC-Setup-1.2.0.exe  -> for the Windows PC
 2. VoiceTyperPC.apk              -> for the Android phone
 
 No Python, no Android SDK, no adb installation is needed. Everything is inside the Setup exe.
 
-If you already have VoiceTyperPC 1.1.0 on the phone, uninstall it once before
-installing 1.1.1. The signing key changed, so Android cannot upgrade in place.
+Upgrading from 1.1.x: install this APK over the old one. It uses the same signing
+key and keeps your settings. If you still have the old 1.0 debug build, uninstall
+it once first.
+
+You need a USB DATA cable for the one-time setup. After that the phone works over
+Wi-Fi, and the cable is no longer needed.
 
 ---
 
 ## Step 1 - Install on the PC
-1. Double-click VoiceTyperPC-Setup-1.1.1.exe.
+1. Double-click VoiceTyperPC-Setup-1.2.0.exe.
 2. If Windows SmartScreen shows a warning, click "More info" -> "Run anyway"
    (the installer is not code-signed yet, so this warning is expected).
 3. Keep "Start the bridge silently with Windows" checked.
@@ -24,26 +29,40 @@ installing 1.1.1. The signing key changed, so Android cannot upgrade in place.
 1. Copy VoiceTyperPC.apk to the phone (USB, Google Drive, etc.).
 2. Open it and allow "Install unknown apps" for the file manager if asked.
 
-## Step 3 - Connect once (Android Wireless Debugging)
-Both devices must be on the same Wi-Fi network.
+## Step 3 - Connect USB once, then switch to Wi-Fi
+1. Phone: Settings -> About phone -> tap "Build number" 7 times.
+2. Phone: Settings -> System -> Developer options -> USB debugging -> ON.
+3. PC: Start Menu -> VoiceTyperPC -> "Set up wireless (USB)".
+   The installer also offers to open this window on its final page.
+4. Plug the phone into the PC with a USB data cable and unlock it.
+5. Tap "Allow" on the "Allow USB debugging?" prompt.
+   The PC window detects the phone automatically and enables the button.
+6. Click "Set up wireless". KEEP THE CABLE CONNECTED.
+7. Wait for "Wireless ready at 192.168.x.x:5555".
+8. Unplug the cable. The app reconnects over Wi-Fi by itself.
 
-1. On the phone: Settings -> About phone -> tap "Build number" 7 times.
-2. Settings -> System -> Developer options -> Wireless debugging -> ON.
-3. Pair (only the first time):
-   - On the phone open "Wireless debugging" -> "Pair device with pairing code".
-     It shows an IP:port and a 6-digit code.
-   - On the PC open Start Menu -> VoiceTyperPC -> "Pair phone (first time)".
-     Enter the IP:port and the code. Accept the RSA prompt on the phone.
-4. If the app still cannot connect:
-   - On the phone open "Wireless debugging" main screen and note "IP address & Port".
-   - On the PC run "Pair phone (first time)" again and choose option 2 (Connect).
-5. Open the VoiceTyperPC app; it connects to ws://localhost:8765 through the ADB tunnel.
-   The PC bridge re-discovers the phone after Wi-Fi drops and re-applies
-   `adb reverse tcp:8765 tcp:8765` automatically. The app also retries with
-   backoff and reconnects as soon as Wi-Fi returns.
+Alternative: after the app shows "PC Connected" over USB, its PC Setup tab has
+the same "Set up wireless automatically" button.
 
-USB alternative: connect the phone by USB, enable "USB debugging", accept the RSA prompt,
-and skip the pairing steps. adb reverse works over USB too.
+What happens behind the button: the PC reads the phone's Wi-Fi IP, runs
+"adb tcpip 5555", connects to IP:5555, re-applies the port 8765 reverse tunnel,
+and saves only the IP:port in %LOCALAPPDATA%\VoiceTyperPC\wireless.json.
+No pairing code is needed.
+
+Fallback: pair_phone.bat -Wireless (console) from the install folder.
+
+If USB setup is unavailable, the manual Wireless debugging method still works:
+1. Phone: Developer options -> Wireless debugging -> ON.
+2. Open "Pair device with pairing code" (IP:port + 6-digit code).
+3. PC: Start Menu -> VoiceTyperPC -> "Pair phone (first time)", choose option 1.
+4. Enter the IP:port and code, then accept the RSA prompt on the phone.
+
+## Reconnecting later
+- PC reboot or bridge restart: reconnects to the saved Wi-Fi address and tunnel.
+- Wi-Fi drop: the PC retries every 20 seconds; the app reconnects on its own.
+- Phone reboot: Android turns the Wi-Fi ADB listener off. Plug USB once and run
+  "Set up wireless automatically" again.
+- New router IP address: plug USB once and run the wireless setup again.
 
 ## Direct Mic mode (optional)
 Voice-to-text typing works with no extra drivers.
@@ -52,10 +71,16 @@ VB-CABLE driver from https://vb-cable.com. It is NOT bundled because its license
 does not allow integration into another installer. Install it + reboot, and the
 bridge detects "CABLE Input" automatically.
 
+## Security note
+The one-tap setup enables adb on TCP port 5555 on the phone. It is reachable on
+your local network, but requires an ADB key already authorized on the phone. The
+PC bridge still listens only on 127.0.0.1:8765. Reboot the phone or run "adb usb"
+to stop TCP mode. If you do not want a LAN ADB port, use USB-only mode.
+
 ## Troubleshooting
 - Check the bridge log: %LOCALAPPDATA%\VoiceTyperPC\bridge.log
 - Run Start Menu -> VoiceTyperPC -> "Diagnostics" to see adb devices, port 8765
-  state, and the last log lines.
+  state, the saved wireless endpoint, and the last log lines.
 - Restart the bridge: Start Menu -> VoiceTyperPC Bridge
 - Uninstall: Settings -> Apps -> VoiceTyperPC
 - Port used: 127.0.0.1:8765 (local only, no firewall rule needed).

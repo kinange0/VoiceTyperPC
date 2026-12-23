@@ -257,6 +257,10 @@ export default function App() {
             wsUrl={state.wsUrl}
             onWsUrlChange={(url) => dispatch(setWsUrl(url))}
             onReconnect={() => controller.connect()}
+            connectionStatus={state.connectionStatus}
+            pcStatus={state.pcStatus}
+            onSetupWireless={() => controller.setupWireless()}
+            isNative={isAndroidNative()}
           />
         )}
       </main>

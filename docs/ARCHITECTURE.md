@@ -72,15 +72,25 @@ invisible.
 - **Typing guards** — ignores its own synthetic keystrokes and prevents
   duplicate sends.
 - **Single-instance guard** — a second launch exits if port 8765 is busy.
-- **Silent runtime** — PyInstaller windowed build; all child processes use
+- **`--setup-wireless`** - opens the PC-side Tk window that auto-detects a USB
+  phone and switches it to Wi-Fi without opening the Android app.
+- **Tkinter** - bundled into the frozen EXE only for the setup window; the
+  background bridge does not create a GUI.
+- **Silent runtime** - PyInstaller windowed build; all child processes use
   `CREATE_NO_WINDOW`; diagnostics go to `bridge.log`.
-- **ADB watchdog** — every 20 seconds:
-  1. list authorized ADB devices;
-  2. if none, query `adb mdns services` for `_adb-tls-connect._tcp` and connect
-     to the phone's current wireless-debugging port;
-  3. re-apply `adb reverse tcp:8765 tcp:8765` when the target changes or the
+- **ADB watchdog** - every 20 seconds:
+  1. list authorized ADB devices, preferring the saved wireless transport;
+  2. if none, reconnect the saved `IP:5555` endpoint from `wireless.json`;
+  3. if that fails, query `adb mdns services` for
+     `_adb-tls-connect._tcp` and connect to the phone's current
+     wireless-debugging port;
+  4. re-apply `adb reverse tcp:8765 tcp:8765` when the target changes or the
      tunnel is missing.
-- **mDNS throttling** — the same endpoint is not retried more than once every
+- **One-tap Wi-Fi setup** - a PC-side window (`--setup-wireless`) detects USB
+  automatically and can also be triggered from the app. It reads `wlan0` over
+  USB, runs `adb tcpip 5555`, connects to `IP:5555`, re-applies the reverse
+  tunnel, and saves only the endpoint (never an ADB key) in `wireless.json`.
+- **mDNS throttling** - the same endpoint is not retried more than once every
   30 seconds, so a sleeping phone does not cause a busy loop.
 
 ### Installer (`pc/pc_installer/`)
@@ -90,9 +100,34 @@ invisible.
 - **Inno Setup** builds a per-user installer with:
   - the frozen bridge and bundled `adb.exe`;
   - a Startup shortcut (optional, on by default);
-  - Start Menu entries for pairing, diagnostics, guide, and uninstall;
+  - Start Menu entries for pairing, USB-to-Wi-Fi setup, diagnostics, guide, and
+    uninstall;
   - a pre-install step that stops an older bridge holding port 8765.
 - No UAC prompt: installs under `%LOCALAPPDATA%`.
+
+## USB -> Wi-Fi setup
+
+The one-tap flow is deliberately the same no-root workflow used by scrcpy
+front-ends:
+
+1. Open **Start Menu -> VoiceTyperPC -> Set up wireless (USB)**, or use the
+   phone's **PC Setup** button.
+2. The bridge reads the phone's `wlan0` IPv4 address **before** restarting
+   `adbd`; some phones drop the transport immediately after `tcpip`.
+3. `adb tcpip 5555` restarts the daemon. The USB socket and its reverse tunnel
+   disappear.
+4. The bridge retries `adb connect IP:5555`, then waits for the serial to become
+   authorized.
+5. It re-applies `adb reverse tcp:8765 tcp:8765` on the Wi-Fi transport and
+   makes that transport the preferred one.
+6. The endpoint is written to `%LOCALAPPDATA%\VoiceTyperPC\wireless.json`. Only
+   `IP:port` is stored.
+7. The app reconnects to `localhost:8765` through the new tunnel and reads the
+   ready state from `pc_status`.
+
+The bridge cannot survive a phone reboot's `adbd` mode reset without root:
+after a phone reboot the user plugs USB once and taps the button again. A PC
+reboot is handled automatically from `wireless.json`.
 
 ## Reconnect state machine
 

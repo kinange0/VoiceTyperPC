@@ -30,6 +30,29 @@ test('parseInboundEnvelope rejects invalid JSON and accepts valid PC acks', () =
   assert.equal(ack?.vbCableDevice, 'CABLE Input (VB-Audio)');
 });
 
+test('serializeEnvelope carries the one-tap wireless setup request', () => {
+  const json = serializeEnvelope({ type: 'setup_wireless', timestamp: 1700000000001 });
+  const parsed = JSON.parse(json) as { type: string; timestamp: number };
+  assert.equal(parsed.type, 'setup_wireless');
+  assert.equal(parsed.timestamp, 1700000000001);
+});
+
+test('parseInboundEnvelope understands wireless setup status fields', () => {
+  const ack = parseInboundEnvelope(
+    JSON.stringify({
+      type: 'ack',
+      command: 'setup_wireless',
+      ok: true,
+      wirelessState: 'pending',
+      message: 'Switching ADB to Wi-Fi.',
+      timestamp: 123,
+    })
+  );
+  assert.equal(ack?.command, 'setup_wireless');
+  assert.equal(ack?.ok, true);
+  assert.equal(ack?.wirelessState, 'pending');
+});
+
 test('downsampleFloat32ToInt16Pcm downsamples 48kHz to 16kHz and clamps gain', () => {
   const input = new Float32Array(480);
   input.fill(0.5);

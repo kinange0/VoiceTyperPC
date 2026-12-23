@@ -95,6 +95,19 @@ Switches the active path without reconnecting.
 
 `mic` enables binary PCM handling; `typer` ignores audio frames.
 
+### `setup_wireless` (app → bridge)
+
+One-tap USB -> Wi-Fi switch, sent over the existing reverse tunnel. The bridge
+runs `adb tcpip 5555`, connects to the phone's Wi-Fi IP, re-applies the reverse
+tunnel, and persists the endpoint.
+
+```json
+{ "type": "setup_wireless", "timestamp": 1765533604000 }
+```
+
+The socket may close while `adbd` restarts. The bridge still finishes the
+switch; the app reconnects automatically through the new Wi-Fi transport.
+
 ### `ping` (app → bridge)
 
 ```json
@@ -103,11 +116,24 @@ Switches the active path without reconnecting.
 
 ### `ack` (bridge → app)
 
-Generic acknowledgement, optionally carrying byte counts.
+Generic acknowledgement, optionally carrying byte counts. For a
+`setup_wireless` request the same envelope reports progress and the outcome:
 
 ```json
-{ "type": "ack", "timestamp": 1765533601457, "receivedBytes": 42 }
+{
+  "type": "ack",
+  "command": "setup_wireless",
+  "ok": true,
+  "wirelessState": "pending",
+  "wirelessEndpoint": null,
+  "message": "Switching ADB to Wi-Fi. Keep the USB cable connected...",
+  "timestamp": 1765533601457
+}
 ```
+
+`wirelessState` is `pending`, `saved`, `ready`, or `error`. The final ack may
+never arrive if the USB socket dies during `adb tcpip`; the app recovers the
+state from the next `pc_status` after reconnecting.
 
 ### `pong` (bridge → app)
 
@@ -129,12 +155,18 @@ Periodic health snapshot used by the Direct Mic screen.
   "timestamp": 1765533606000,
   "vbCableDevice": "CABLE Input (VB-Audio Virtual Cable)",
   "activeTarget": "CABLE Input",
-  "receivedBytes": 64000
+  "receivedBytes": 64000,
+  "wirelessReady": true,
+  "wirelessEndpoint": "192.168.1.20:5555",
+  "wirelessState": "ready",
+  "wirelessMessage": "Wireless ADB connected at 192.168.1.20:5555."
 }
 ```
 
 `vbCableDevice` is `null` when VB-CABLE is not installed. `activeTarget` is the
-current output device for Direct Mic.
+current output device for Direct Mic. The `wireless*` fields are additive; old
+clients ignore them. `wirelessReady` is `true` only when a wireless endpoint is
+saved **and** the current ADB transport is usable.
 
 ## Binary audio frames
 
@@ -164,6 +196,7 @@ the bridge does not re-scale them.
 ## Versioning
 
 The release version is carried by the APK/installer, not by the WebSocket
-handshake. Version 1.1.1 keeps the 1.0 schema; only additive `pc_status` fields
-are allowed. If a breaking change is ever required, add a new optional `v`
-field and keep the old behavior for at least one minor release.
+handshake. Version 1.2.0 keeps the 1.0 schema; only additive fields
+(`setup_wireless`, `wireless*`) are allowed. If a breaking change is ever
+required, add a new optional `v` field and keep the old behavior for at least
+one minor release.

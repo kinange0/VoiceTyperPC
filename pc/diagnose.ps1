@@ -30,7 +30,32 @@ if ($listener) {
 }
 
 Write-Host ''
-Write-Host '  [3] Bridge process:'
+Write-Host '  [3] Saved Wi-Fi endpoint:'
+$wirelessFile = Join-Path $env:LOCALAPPDATA 'VoiceTyperPC\wireless.json'
+if (Test-Path $wirelessFile) {
+    Get-Content $wirelessFile
+} else {
+    Write-Host '      Not configured yet. Use Start Menu -> VoiceTyperPC -> Set up wireless (USB).'
+}
+
+Write-Host ''
+Write-Host '  [4] ADB reverse tunnels:'
+if ($adb -and (Test-Path $adb)) {
+    $devices = (& $adb devices) | Where-Object { $_ -match '\sdevice$' } | ForEach-Object { ($_ -split '\s+')[0] }
+    if ($devices) {
+        foreach ($serial in $devices) {
+            Write-Host "      $serial"
+            & $adb -s $serial reverse --list
+        }
+    } else {
+        Write-Host '      No authorized device, so no tunnel can exist.'
+    }
+} else {
+    Write-Host '      adb.exe NOT FOUND (re-run the installer).'
+}
+
+Write-Host ''
+Write-Host '  [5] Bridge process:'
 $bridges = Get-CimInstance Win32_Process | Where-Object {
     $_.Name -eq 'VoiceTyperPCBridge.exe' -or
     ($_.Name -in @('python.exe', 'pythonw.exe') -and $_.CommandLine -like '*pc_bridge.py*')
@@ -42,7 +67,7 @@ if ($bridges) {
 }
 
 Write-Host ''
-Write-Host '  [4] Last 20 log lines:'
+Write-Host '  [6] Last 20 log lines:'
 $log = Join-Path $env:LOCALAPPDATA 'VoiceTyperPC\bridge.log'
 if (Test-Path $log) {
     Get-Content $log -Tail 20

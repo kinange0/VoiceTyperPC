@@ -2,6 +2,7 @@ import type { VoiceCommandType } from './voiceCommands';
 
 export type BridgeMode = 'typer' | 'mic';
 export type LanguageCode = 'sw-TZ' | 'sw-KE' | 'en-US';
+export type WirelessSetupState = 'idle' | 'pending' | 'saved' | 'ready' | 'error';
 
 export interface HelloEnvelope {
   type: 'hello';
@@ -36,12 +37,19 @@ export interface PingEnvelope {
   timestamp: number;
 }
 
+/** One-tap USB -> Wi-Fi bridge setup. Handled over the existing 8765 socket. */
+export interface WirelessSetupEnvelope {
+  type: 'setup_wireless';
+  timestamp: number;
+}
+
 export type OutboundEnvelope =
   | HelloEnvelope
   | TextEnvelope
   | CommandEnvelope
   | ModeEnvelope
-  | PingEnvelope;
+  | PingEnvelope
+  | WirelessSetupEnvelope;
 
 export interface InboundAckEnvelope {
   type: 'ack' | 'pong' | 'pc_status';
@@ -49,6 +57,13 @@ export interface InboundAckEnvelope {
   receivedBytes?: number;
   vbCableDevice?: string | null;
   activeTarget?: string | null;
+  command?: string;
+  ok?: boolean;
+  message?: string | null;
+  wirelessReady?: boolean;
+  wirelessEndpoint?: string | null;
+  wirelessState?: WirelessSetupState;
+  wirelessMessage?: string | null;
 }
 
 export function serializeEnvelope(envelope: OutboundEnvelope): string {
@@ -133,3 +148,4 @@ export function calculateAudioLevelPercent(samples: Float32Array): number {
   const normalized = ((db + 55) / 55) * 100;
   return Math.max(0, Math.min(100, Math.round(normalized)));
 }
+

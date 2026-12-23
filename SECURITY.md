@@ -4,8 +4,9 @@
 
 | Version | Supported |
 |---------|-----------|
-| 1.1.x | Yes |
-| 1.0.x | No (debug build; upgrade to 1.1.1) |
+| 1.2.x | Yes |
+| 1.1.x | No (upgrade to 1.2.0) |
+| 1.0.x | No (debug build; upgrade to 1.1.1 or newer) |
 
 ## Design
 
@@ -15,6 +16,12 @@ VoiceTyperPC is a local bridge between one Android phone and one Windows PC.
   interface and does not open a firewall port.
 - The phone reaches the bridge through `adb reverse tcp:8765 tcp:8765`, over an
   ADB transport the user authorized on the phone with an RSA prompt.
+- The one-tap USB-to-Wi-Fi setup enables the phone's `adbd` on TCP port 5555.
+  That listener is reachable on the local network but requires an ADB key the
+  phone already authorized. It is disabled by a phone reboot or `adb usb`.
+  The PC bridge itself never listens on a LAN interface.
+- The saved Wi-Fi address in `%LOCALAPPDATA%\VoiceTyperPC\wireless.json` is
+  `IP:port` only; it contains no key or credential.
 - WebSocket traffic is plaintext inside the loopback/ADB tunnel. TLS would add
   no value there: the traffic never leaves the two devices, and ADB already
   provides an authenticated, encrypted transport.
@@ -27,6 +34,7 @@ VoiceTyperPC is a local bridge between one Android phone and one Windows PC.
 | Threat | Mitigation |
 |--------|------------|
 | Another LAN device connects to the bridge | Bridge is bound to loopback; no LAN listener |
+| LAN device connects to the phone's port 5555 after wireless setup | adbd requires an already-authorized RSA key; reboot or `adb usb` closes the port |
 | Unauthorized PC uses the phone's ADB | Phone requires RSA authorization per PC |
 | Malware on the PC injects keystrokes | Out of scope: the bridge runs with the user's own privileges |
 | Malware on the phone reads the microphone | Out of scope: Android app sandbox and OS permissions apply |
@@ -36,11 +44,11 @@ VoiceTyperPC is a local bridge between one Android phone and one Windows PC.
 
 ## Release integrity
 
-Version 1.1.1 artifacts:
+Version 1.2.0 artifacts:
 
 ```
-SHA-256 (Setup)  E23E701DCBFD1AB87F9BA185C5B668C48F99C95AC914A94737047839B7A94B8F
-SHA-256 (APK)    F3B5659B4E398081BA22186D2508C3A3F0D8296F8B4ECC6596B3B7B32B1030B7
+SHA-256 (Setup)  c983718f27a3a7969adf1ff41df52a7f87add600270363adb15028bd16b2a3f8
+SHA-256 (APK)    b9ff20f3252d3575900bdb8769fa633cfcd6302439b2e3b025ad64fa18b393af
 APK signer       50127de6df8c68c0fb2c30caf4fd92a987c062bc3013361778b9e1b4d920661c
 ```
 
