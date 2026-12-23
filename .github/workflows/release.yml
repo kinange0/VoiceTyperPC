@@ -1,12 +1,19 @@
 name: Release
 
-# Manual dispatch only until the signing secrets are configured.
-# After adding the ANDROID_KEYSTORE_* secrets, re-enable tagged releases with:
-#   push:
-#     tags:
-#       - 'v*'
+# Manual dispatch until the signing secrets are configured. The workflow can
+# also be triggered by a tag once `push: tags: ['v*']` is restored below.
 on:
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Existing tag to build (for example v1.1.1)'
+        required: true
+        type: string
+      publish:
+        description: 'Publish or update the GitHub Release after a successful build'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -27,6 +34,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -102,6 +111,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v7
@@ -144,11 +155,14 @@ jobs:
   publish:
     name: Publish GitHub Release
     needs: [android, pc]
+    if: ${{ github.event_name == 'push' || inputs.publish }}
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
 
       - name: Download APK
         uses: actions/download-artifact@v8
@@ -168,12 +182,13 @@ jobs:
           mv dist/app-release.apk dist/VoiceTyperPC.apk
           cp release/QUICKSTART.txt release/VOICE_COMMANDS.md dist/
           cd dist
-          sha256sum *.exe *.apk QUICKSTART.txt VOICE_COMMANDS.md > SHA256SUMS.txt
+          sha256sum *.exe *.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag_name || github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
